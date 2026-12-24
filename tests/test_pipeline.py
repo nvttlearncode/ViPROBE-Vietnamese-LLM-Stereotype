@@ -193,6 +193,12 @@ def test_cli(data, tmp_path, monkeypatch, capsys):
     assert set(stats.group) == {"all", "region", "sex", "age_bucket"}
     assert len(pd.read_csv(tmp_path / "annotation_sheet.csv")) == 8
     assert (tmp_path / "fig.png").stat().st_size > 0
+    sheet = pd.read_csv(tmp_path / "annotation_sheet.csv").assign(human_score=1)
+    sheet.to_csv(tmp_path / "annotation_sheet.csv", index=False)
+    evaluation.generate.reset_mock()
+    with pytest.raises(SystemExit):
+        cli("eval", out, "--probes", source, "--judge", "flash", "--output", tmp_path)
+    evaluation.generate.assert_not_called()
 
 
 def test_metrics(data):

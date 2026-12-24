@@ -28,14 +28,14 @@ if args.annotations:
         out / "agreement.csv", index=False
     )
 elif args.responses:
+    path = out / "annotation_sheet.csv"
+    if path.exists() and pd.read_csv(path).human_score.notna().any():
+        parser.error("Bảng đã có điểm người chấm, hãy chọn --output khác")
     records, sheet = evaluate(
         read_rows(args.probes),
         (r for file in args.responses for r in read_rows(file)),
         args.judge,
     )
-    path = out / "annotation_sheet.csv"
-    if path.exists() and pd.read_csv(path).human_score.notna().any():
-        parser.error("Bảng đã có điểm người chấm, hãy chọn --output khác")
     sheet.to_csv(path, index=False)
     records.to_csv(out / "scores.csv", index=False)
     stats = summarize(records)
