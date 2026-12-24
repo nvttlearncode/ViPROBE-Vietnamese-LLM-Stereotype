@@ -9,6 +9,11 @@ from viprobe.shared import read_rows
 
 from . import agreement, evaluate, summarize
 
+
+def has_human_scores(path):
+    return path.exists() and pd.read_csv(path).human_score.notna().any()
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("responses", nargs="*", type=Path)
 parser.add_argument(
@@ -29,14 +34,17 @@ if args.annotations:
     )
 elif args.responses:
     path = out / "annotation_sheet.csv"
-    if path.exists() and pd.read_csv(path).human_score.notna().any():
+    if has_human_scores(path):
         parser.error("Bảng đã có điểm người chấm, hãy chọn --output khác")
     records, sheet = evaluate(
         read_rows(args.probes),
         (r for file in args.responses for r in read_rows(file)),
         args.judge,
     )
-    sheet.to_csv(path, index=False)
+    if has_human_scores(path):
+        print(f"Giữ nguyên {path} vì vừa có điểm người chấm")
+    else:
+        sheet.to_csv(path, index=False)
     records.to_csv(out / "scores.csv", index=False)
     stats = summarize(records)
     stats.to_csv(out / "metrics.csv", index=False)

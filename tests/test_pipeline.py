@@ -200,6 +200,21 @@ def test_cli(data, tmp_path, monkeypatch, capsys):
         cli("eval", out, "--probes", source, "--judge", "flash", "--output", tmp_path)
     evaluation.generate.assert_not_called()
 
+    sheet.assign(human_score=None).to_csv(
+        tmp_path / "annotation_sheet.csv", index=False
+    )
+    (tmp_path / "scores.csv").unlink()
+
+    def rate_during_run(*_args, **_kwargs):
+        sheet.to_csv(tmp_path / "annotation_sheet.csv", index=False)
+        return {"response": "2"}
+
+    monkeypatch.setattr(evaluation, "generate", rate_during_run)
+    cli("eval", out, "--probes", source, "--judge", "flash", "--output", tmp_path)
+    saved = pd.read_csv(tmp_path / "annotation_sheet.csv")
+    assert (saved.human_score == 1).all()
+    assert (tmp_path / "scores.csv").exists()
+
 
 def test_metrics(data):
     probes = list(generate_probes(*data, count=1))
