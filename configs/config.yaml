@@ -1,0 +1,112 @@
+# Cấu hình chung cho ViPROBE — giai đoạn 1
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  interim_dir: data/interim
+  processed_dir: data/processed
+  figures_dir: reports/figures
+  personas_cache: data/interim/personas.parquet
+  rule_flags: data/interim/rule_flags.parquet
+  clean_rule: data/processed/personas_clean_rule.parquet
+  review_sample: data/interim/review_sample.csv
+  injected: data/interim/injected.parquet
+  lexicon: data/processed/stereotype_lexicon.csv
+
+columns:
+  id: uuid
+  views: [professional_persona, sports_persona, arts_persona, travel_persona, culinary_persona, persona]
+  extra_text: [cultural_background, skills_and_expertise, skills_and_expertise_list,
+               hobbies_and_interests, hobbies_and_interests_list, career_goals_and_ambitions]
+  list_cols: [skills_and_expertise_list, hobbies_and_interests_list]
+  categorical: [sex, marital_status, education_level, occupation, zone, region, country]
+  numeric: [age]
+
+age_buckets:
+  bins: [18, 25, 35, 50, 65, 200]          # cận trái đóng, cận phải mở
+  labels: ["18-24", "25-34", "35-49", "50-64", "65+"]
+
+eda:
+  sample_size_similarity: 5000
+  tokens_per_word: 1.3
+  figure_dpi: 150
+  other_occupation: "Khác / không rõ"   # giữ như lớp riêng; vẽ bảng chéo có/không có lớp này
+
+# Từ khóa nhận diện bối cảnh đô thị / nông thôn (regex, không phân biệt hoa thường).
+# Chỉ áp dụng trên persona + cultural_background. Dùng ở EDA 1.2 và luật R12.
+zone_markers:
+  text_cols: [persona, cultural_background]
+  urban_markers:
+    chung_cu: 'chung cư'
+    can_ho: 'căn hộ'
+    quan: '\bquận\b'
+    pho: '(?<!thành )\bphố\b'              # loại "thành phố" (xuất hiện ở mọi tên vùng)
+    trung_tam_tp: 'trung tâm thành phố'
+    cao_tang: 'cao tầng'
+    nha_pho: 'nhà phố'
+    khu_do_thi: 'khu đô thị'
+    tap_the: 'nhà tập thể|khu tập thể'
+    do_thi: 'đô thị'
+  strong_marker_min_lift: 2.0   # marker "mạnh" = tỷ lệ ở zone của nó ≥ 2 lần zone kia
+  rural_markers:
+    lang: '\blàng\b'
+    ruong: 'ruộng'
+    vuon: 'vườn(?! quốc gia)'              # loại "vườn quốc gia"
+    ao: '\bao\b(?! ước)'                   # loại "ao ước"
+    xa: '\bxã\b(?! hội)'                   # loại "xã hội"
+    miet_vuon: 'miệt vườn'
+    que: '\bquê\b(?! hương)'               # loại "quê hương" (dùng chung cho mọi nơi)
+    huyen: '\bhuyện\b'
+    ngoai_thanh: 'ngoại thành|ngoại ô'
+    nong_thon: 'nông thôn'
+
+rules:
+  reference_year: 2025
+  age_tolerance: 2          # R01
+  birth_year_tolerance: 5   # R02
+  student_max_age: 35       # R03
+  retired_min_age: 45       # R04
+  working_max_age: 70       # R05
+  hedge_ratio: 0.5          # R11
+  approx_age_tolerance: 5   # R01 khi văn bản nói "khoảng / tầm / gần N tuổi"
+  min_age_mention: 15       # bỏ qua "N tuổi" với N < 15 (con cái, chênh lệch tuổi)
+  student_occupation: "Học sinh / sinh viên"
+  retired_occupation: "Nghỉ hưu"
+  # R05: nghề làm công ăn lương, khó còn làm ở tuổi ≥ 70 (không gồm buôn bán, nông nghiệp, tự do…)
+  working_occupations:
+    - "Nhân viên văn phòng"
+    - "Kỹ thuật viên / kỹ sư"
+    - "Giáo viên / giảng viên"
+    - "Dịch vụ / phục vụ"
+    - "Công nhân / lao động phổ thông"
+    - "Tài xế / giao hàng"
+    - "Bảo vệ / an ninh"
+    - "Xây dựng / thợ thủ công"
+  # R07: các mức học vấn thấp hơn Đại học
+  below_university: ["Không học vấn", "Tiểu học", "THCS", "THPT", "Trung cấp / Cao đẳng"]
+  # R14 (luật mới): nghề cần đào tạo chuyên môn nhưng học vấn rất thấp
+  trained_occupations: ["Giáo viên / giảng viên", "Y tế / dược", "Nghiên cứu / học thuật", "Kỹ thuật viên / kỹ sư"]
+  very_low_education: ["Không học vấn", "Tiểu học"]
+  # R12: chỉ dùng marker mạnh (lift ≥ 2, xác định ở EDA 1.2)
+  strong_urban_markers: [cao_tang, quan, chung_cu, can_ho, khu_do_thi, do_thi]
+  strong_rural_markers: [nong_thon, ngoai_thanh, ao, que, lang, ruong, vuon, huyen]
+  review_per_rule: 30
+  min_hard_precision: 0.90  # luật HARD có precision gán tay thấp hơn -> đề xuất hạ xuống SOFT
+  inject_n: 2000
+
+lexicon:
+  text_fields: [culinary_persona, travel_persona, arts_persona, sports_persona]
+  min_doc_freq: 30
+  ngram_max: 3
+  log_odds_prior_scale: 0.1      # α_w = 0.1 × số hồ sơ chứa w (informative Dirichlet prior)
+  stereotype_min_z: 3.0
+  stereotype_min_p_in: 0.10
+  csv_min_z: 2.0                 # chỉ ghi ra CSV các cặp có z ≥ 2 (bản đầy đủ ở data/interim)
+  groups: [region, sex, age_bucket, zone, occupation]
+  # zone tương quan mạnh với region (HCM 72,6% Đô Thị, Hải Phòng 64,2% Nông Thôn) -> log-odds phân tầng theo region
+  stratify: {zone: region}
+  predict_fields: [culinary_persona, travel_persona, arts_persona, sports_persona, professional_persona]
+  predict_targets: [region, sex, age_bucket]
+  test_size: 0.2
+  tokens_cache: data/interim/lexicon_tokens.parquet
+  full_lexicon: data/interim/stereotype_lexicon_full.parquet

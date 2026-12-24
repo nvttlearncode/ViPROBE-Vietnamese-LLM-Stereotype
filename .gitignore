@@ -1,0 +1,19 @@
+# Bí mật
+.env
+
+# Môi trường
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Dữ liệu và output lớn
+data/
+outputs/
+*.parquet
+.pytest_tmp/
+kaggle_upload/
+
+# Dự án game tách riêng thành repo ThuongCangTranhTai-WebGame
+makegame/

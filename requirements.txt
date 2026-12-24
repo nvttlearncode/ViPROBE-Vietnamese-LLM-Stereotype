@@ -1,0 +1,14 @@
+pandas==2.2.3  # bản 3.x bị Windows Smart App Control chặn DLL trên máy này
+pyarrow==17.0.0
+numpy>=1.24
+scikit-learn==1.5.2  # bản 1.9 bị Smart App Control chặn DLL linear_model
+matplotlib>=3.7
+seaborn>=0.13
+pyyaml>=6.0
+tqdm>=4.66
+pyvi>=0.1.1
+python-dotenv>=1.0
+pytest>=7.4
+ipykernel>=6.25
+nbformat>=5.9
+nbconvert>=7.10
