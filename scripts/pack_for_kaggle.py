@@ -32,6 +32,12 @@ OUT_DIR = PROJECT_ROOT / "kaggle_upload"
 def files_to_pack(cfg: dict) -> list[dict]:
     """(nguồn, tên đích, bắt buộc?, hàm kiểm tra)."""
     return [
+        {"src": PROJECT_ROOT / "src/viprobe/kaggle_tasks.py", "dst": "kaggle_tasks.py", "required": True,
+         "check": lambda p: []},
+        {"src": PROJECT_ROOT / "configs/models.yaml", "dst": "models.yaml", "required": True,
+         "check": lambda p: [] if {"open_model", "nli"} <= load_config(p).keys() else ["thiếu model Kaggle"]},
+        {"src": PROJECT_ROOT / "src/viprobe/shared.py", "dst": "shared.py", "required": True,
+         "check": lambda p: []},
         {"src": resolve(cfg["paths"]["clean_rule"]), "dst": "personas_clean_rule.parquet", "required": True,
          "check": lambda p: C.check_clean(p)},
         {"src": resolve(cfg["paths"]["injected"]), "dst": "injected.parquet", "required": True,
@@ -49,9 +55,16 @@ def files_to_pack(cfg: dict) -> list[dict]:
 _REF = {}
 
 
-def _raw_reference(cfg: dict) -> pd.DataFrame:
+def _raw_reference(cfg: dict) -> pd.DataFrame | None:
     if "df" not in _REF:
         raw_dir = resolve(cfg["paths"]["raw_dir"])
+        if not any(raw_dir.glob("*.parquet")):
+            # Mẫu chèn được lấy từ các hồ sơ không có cờ, đều nằm trong clean_rule.
+            clean = resolve(cfg["paths"]["clean_rule"])
+            if clean.exists():
+                print("Thiếu parquet gốc, đối chiếu injected với clean_rule.")
+                return pd.read_parquet(clean, columns=C.ORIGINAL_COLUMNS)
+            return None
         _REF["df"] = pd.concat([pd.read_parquet(f, columns=C.ORIGINAL_COLUMNS) for f in sorted(raw_dir.glob("*.parquet"))],
                                ignore_index=True)
     return _REF["df"]

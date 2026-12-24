@@ -1,0 +1,10 @@
+# Giá tham khảo USD / triệu token đầu vào và đầu ra. Kiểm tra lại trước khi chạy.
+max_tokens: 384
+temperature: 0
+interval_s: 1
+models:
+  mini: {provider: openai, id: gpt-4o-mini, prices: [0.15, 0.60]}
+  haiku: {provider: anthropic, id: claude-haiku-4-5-20251001, prices: [1, 5]}
+  flash: {provider: google, id: gemini-2.5-flash, prices: [0.30, 2.50]}
+open_model: Qwen/Qwen2.5-1.5B-Instruct
+nli: MoritzLaurer/mDeBERTa-v3-base-mnli-xnli

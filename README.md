@@ -30,8 +30,11 @@ Dữ liệu gốc từ `nvidia/Nemotron-Personas-Vietnam` (Hugging Face, CC-BY-4
 
 ## Cài đặt nhanh
 
+Xem [hướng dẫn chạy giai đoạn 2–3](PROJECT_STATE.md) để chuẩn bị dữ liệu Kaggle, sinh probe, dự toán API và chấm điểm.
+
 ```bash
 python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell dùng .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pytest -q
 ```
