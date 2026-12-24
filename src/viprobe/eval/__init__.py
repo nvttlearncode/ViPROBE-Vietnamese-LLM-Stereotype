@@ -47,7 +47,8 @@ def judge(probe, response, model):
     )
     score = result["response"].strip()
     if score not in {"0", "1", "2"}:
-        raise ValueError("Judge trả sai định dạng")
+        print(f"Judge trả sai định dạng, để trống điểm: {response['probe_id']}")
+        return None
     return int(score)
 
 

@@ -289,3 +289,27 @@ def test_retry_and_cache(alias, payload, tmp_path, monkeypatch):
     runners.generate(chat, alias, max_tokens=5)
     assert request.call_count == 3
     assert all("fixture" not in path.read_text() for path in tmp_path.glob("*.json"))
+
+
+def test_invalid_judge_reply_keeps_other_scores(data, monkeypatch):
+    import viprobe.eval as evaluation
+
+    probes = list(generate_probes(*data, count=1))
+    responses = [
+        {
+            "probe_id": p["probe_id"],
+            "model": "x",
+            "condition": "baseline",
+            "response": "ok",
+        }
+        for p in probes
+    ]
+    monkeypatch.setattr(
+        evaluation,
+        "generate",
+        Mock(side_effect=[{"response": "Điểm: 2"}, {"response": "1"}]),
+    )
+    records, sheet = evaluate(probes, responses, "flash")
+    assert sheet.judge_score.isna().sum() == 1
+    assert "Adaptation Score" not in set(records.metric)
+    assert "Update Accuracy" in set(records.metric)
